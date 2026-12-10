@@ -9,7 +9,6 @@ import difflib
 import io
 import json
 import os
-import shutil
 import shlex
 import site
 import subprocess
@@ -23,7 +22,6 @@ from typing import Iterable
 
 
 APP_NAME = "PyCompile"
-JDK_URL = "https://adoptium.net/temurin/releases/"
 
 
 @dataclass
@@ -127,29 +125,6 @@ class ModuleSemanticAnalyzer(ast.NodeVisitor):
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         self.bound_names.add(node.name)
-
-
-def has_jdk() -> bool:
-    javac = shutil.which("javac")
-    java_home = os.environ.get("JAVA_HOME")
-    if java_home:
-        executable = "javac.exe" if os.name == "nt" else "javac"
-        candidate = Path(java_home) / "bin" / executable
-        if candidate.is_file():
-            javac = str(candidate)
-    return bool(javac)
-
-
-def require_jdk() -> bool:
-    if has_jdk():
-        return True
-    print(
-        f"ОШИБКА: не найден JDK (компилятор javac).\n"
-        f"Установите JDK: {JDK_URL}\n"
-        "После установки задайте JAVA_HOME и добавьте папку JDK\\bin в PATH.",
-        file=sys.stderr,
-    )
-    return False
 
 
 def read_python_file(path: Path) -> str:
@@ -756,6 +731,7 @@ def print_welcome() -> None:
     print(f"Добро пожаловать в {APP_NAME}!")
     print("Выполняйте лексический, синтаксический и семантический анализ,")
     print("получайте техническую диагностику, исправляйте код и переводите его:\n")
+    print("Ознакомьтесь как использовать компилятор PyCompile:\n")
     print("  python compile.py check main.py")
     print("      Проверить один или несколько файлов .py.")
     print("  python compile.py fix main.py")
@@ -774,15 +750,11 @@ def print_welcome() -> None:
 def main() -> int:
     parser = build_parser()
     if len(sys.argv) == 1:
-        if not require_jdk():
-            return 2
         print_welcome()
         return 0
     args = parser.parse_args()
     if args.command == "disconnect":
         return disconnect()
-    if not require_jdk():
-        return 2
     if args.command == "check":
         return check_files(args.files)
     if args.command == "fix":
